@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Only this site's own files; no outside scripts, fonts or trackers. Boards stay on this device until sent, and
+     go only to a classroom screen you paired, through its Remote mode link (*.devtunnels.ms). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.devtunnels.ms wss://*.workers.dev http://127.0.0.1:*; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PadLink Go">
+<meta name="theme-color" content="#2f6bff">
+<title>PadLink Go</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="look.css">
+<script src="look.js"></script>
+<link rel="stylesheet" href="go.css">
+</head>
+<body>
+  <header class="bar">
+    <img class="logo" src="brand-symbol.png" alt="">
+    <div class="title">
+      <h1><img class="wordmark" src="brand-go.png" alt="PadLink Go"></h1>
+      <p id="where"><span id="whereText">Your prepared boards, kept on this device</span><span class="pc-part"> · <button id="pcBtn" class="link">Connect to your classroom screen</button></span><span class="host-part" hidden> · <button id="hostBtn" class="link">Run classes from this iPad</button></span></p>
+    </div>
+    <div class="actions">
+      <button id="helpOpen" class="btn round" aria-label="Help">?</button>
+      <button id="moreBtn" class="btn round phone-only" aria-label="More">⋯</button>
+      <button id="controlPc" class="btn control" hidden>Control the classroom screen</button>
+      <button id="resultsBtn" class="btn wide-only" hidden>📊 Poll results</button>
+      <button id="sendAll" class="btn" hidden>Send to classroom screen</button>
+      <button id="bringBtn" class="btn wide-only" aria-haspopup="true" aria-expanded="false">Bring in boards ▾</button>
+      <button id="newBoard" class="btn primary">New board</button>
+    </div>
+  </header>
+
+  <div id="install" class="banner" hidden>
+    <b>Add PadLink Go to your Home Screen</b> so it opens without internet and keeps your boards safe: tap Share, then <b>Add to Home Screen</b>.
+  </div>
+  <div id="stale" class="banner" hidden></div>
+  <div id="updateReady" class="banner blue" hidden>
+    A new version of PadLink Go is ready. <button id="restart" class="link">Restart now</button>
+  </div>
+
+  <main>
+    <div id="empty" class="empty" hidden>
+      <div class="empty-art" aria-hidden="true"></div>
+      <h2>No boards yet</h2>
+      <p>Make a new board and draw, type and add pictures, even with no internet. Or open a .padlink board file from Files, Google Drive, AirDrop or email.</p>
+      <p class="help-hint">New here? Tap <b>?</b> at the top for how it works, and how to send boards to your classroom screen.</p>
+    </div>
+    <div id="findRow" class="find-row" hidden>
+      <input id="find" type="search" placeholder="Find a board" aria-label="Find a board by name" autocomplete="off">
+      <button id="backUp" class="btn">Back up all</button>
+      <label>Sort by <select id="sort"><option value="new">Last changed</option><option value="name">Name</option></select></label>
+    </div>
+    <nav id="folders" class="folders" aria-label="Folders" hidden></nav>
+    <p id="noneFound" class="none-found" hidden>No board has that in its name.</p>
+    <div id="boards" class="grid"></div>
+  </main>
+
+  <footer class="foot"><span id="storage" class="storage"></span><button id="darkLook" class="dark-switch" role="switch" aria-checked="false" data-look-switch>Dark<i></i></button></footer>
+
+  <!-- Small dialogs: a name, a choice, a message -->
+  <div id="dialog" class="dialog" hidden role="dialog" aria-modal="true">
+    <form id="dialogForm" class="dialog-card">
+      <h2 id="dialogTitle"></h2>
+      <p id="dialogText"></p>
+      <div id="dialogBody" class="dialog-body"></div>
+      <input id="dialogInput" maxlength="80" autocomplete="off">
+      <div class="dialog-buttons">
+        <button type="button" id="dialogCancel" class="btn">Cancel</button>
+        <button type="submit" id="dialogOk" class="btn primary">OK</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Run classes from this iPad? (go.js puts it in the dialog, with this device's own name and settings) -->
+  <template id="shareAsk">
+    <div class="file-what">
+      <div class="in"><b>In the file</b><span>Your pages</span><span>Your poll questions</span><span>Empty class walls</span></div>
+      <div class="out"><b>Never in the file</b><span>Student boards</span><span>Wall notes</span><span>Names and answers</span></div>
+    </div>
+    <p class="file-note">Your own copy of this board keeps what students wrote. To save it, make a PDF: Class tools → Class wall.</p>
+  </template>
+  <template id="hostAsk">
+    <p class="ready-lead">For when this <span data-what>iPad</span> is the one showing on your projector or board. Students join it over the internet.</p>
+    <h3>Before class</h3>
+    <ul class="ready-list">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-2"/><path d="M12 15l5 6H7z"/></svg>
+        <div><b>Show it on the board</b><span data-on="ios">Use AirPlay or a cable</span><span data-on="android">Cast it or use a cable</span></div></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 13.5h6L10 22l9-12h-6.5z"/></svg>
+        <div><b>Keep it plugged in</b><span>So it lasts all day</span></div></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3L7 7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7"/></svg>
+        <div><b>Keep the screen on</b><span data-on="ios">Settings → Display &amp; Brightness → Auto-Lock → Never</span><span data-on="android">Settings → Display → Screen timeout → the longest time</span></div></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>
+        <div><b>Stay in PadLink Go</b><span>If you switch apps, the class waits until you're back</span></div></li>
+    </ul>
+    <details class="ready-more">
+      <summary>More tips</summary>
+      <dl>
+        <dt data-on="ios">Lock it to PadLink Go</dt><dd data-on="ios">Guided Access keeps you from leaving by accident: Settings → Accessibility → Guided Access</dd>
+        <dt>Use a remote</dt><dd>Another iPad or phone can control it: open a board here, then Boards → Connect your iPad</dd>
+      </dl>
+    </details>
+    <p class="ready-foot">Changed your mind later? Tap <b>Stop</b> in the same place.</p>
+  </template>
+
+  <!-- Pairing with the classroom screen (once), and how it stands -->
+  <div id="pairDialog" class="dialog" hidden role="dialog" aria-modal="true">
+    <div class="dialog-card wide">
+      <section id="pairStart">
+        <h2>Connect to your classroom screen</h2>
+        <ol class="pair-steps">
+          <li><b>Show the QR code</b> on the classroom screen
+            <dl class="pair-where">
+              <dt>PadLink for Windows</dt><dd>It's in PadLink's window. If you don't see it, click <b>Add a device</b>.</dd>
+              <dt>PadLink in Chrome</dt><dd>Open a board, then <b>Boards → Connect your iPad</b>.</dd>
+            </dl></li>
+          <li><b>Scan it</b> with the button below</li>
+          <li><b>Click Allow</b> on the classroom screen</li>
+        </ol>
+        <button id="pairScan" class="btn primary scan-btn">Scan the classroom screen’s code</button>
+        <div id="scanBox" class="scan-box" hidden>
+          <video id="scanVideo" playsinline muted autoplay></video>
+          <p id="scanHint">Point at the QR code in PadLink’s window. Don’t see it? Click Add a device there.</p>
+        </div>
+        <details class="pair-other">
+          <summary>Not connecting?</summary>
+          <p>In PadLink for Windows, check that <b>Remote mode</b> is on: Settings → Connecting.</p>
+        </details>
+        <details class="pair-other">
+          <summary>Have a pairing link instead?</summary>
+          <div class="pair-paste">
+            <button id="pairPaste" class="btn">Paste</button>
+            <input id="pairInput" placeholder="…or paste the link here" autocomplete="off" spellcheck="false">
+          </div>
+        </details>
+        <div id="pairSaved" class="pair-saved" hidden>
+          <h3>Paired classroom screens</h3>
+          <div id="pairSavedList" class="pair-saved-list"></div>
+        </div>
+      </section>
+      <section id="pairWait" hidden>
+        <h2>Allow on the classroom screen</h2>
+        <p>The classroom screen is asking whether to allow this device. Click <b>Allow</b> if it shows this number:</p>
+        <p id="pairPin" class="pin"></p>
+      </section>
+      <section id="pairDone" hidden>
+        <h2 id="pairDoneTitle">Paired</h2>
+        <p id="pairDoneText"></p>
+        <button id="pairControl" class="btn control scan-btn" hidden>Control the classroom screen</button>
+        <label id="autoControlRow" class="auto-row" hidden><input type="checkbox" id="autoControl"> Connect to this classroom screen by itself when PadLink Go starts (if it can reach it)</label>
+        <div class="pair-paste">
+          <button id="pairCheck" class="btn">Reconnect</button>
+          <button id="pairAgain" class="btn">Pair again</button>
+          <button id="pairAnother" class="btn">Connect to another classroom screen</button>
+          <button id="pairForget" class="btn danger-text">Forget this classroom screen</button>
+        </div>
+      </section>
+      <p id="pairMsg" class="pair-msg" hidden></p>
+      <div class="dialog-buttons">
+        <button type="button" id="pairClose" class="btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- The classroom screen’s boards: save a copy on this device (stage 8e) -->
+  <div id="fromPcDialog" class="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="fromPcTitle">
+    <div class="dialog-card wide help-card-go">
+      <h2 id="fromPcTitle">Boards on the classroom screen</h2>
+      <p id="fromPcText" class="pc-text">Tap one to keep a copy on this device: change it anywhere, even offline, then send it back.</p>
+      <div id="fromPcList" class="help-scroll pc-list"></div>
+      <div class="dialog-buttons">
+        <button type="button" id="fromPcAll" class="btn primary" hidden>Copy all</button>
+        <button type="button" id="fromPcClose" class="btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Poll results: each class's kept answers, copied from the paired PC, to read here (offline too) -->
+  <div id="resultsDialog" class="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+    <div class="dialog-card wide help-card-go">
+      <h2 id="resultsTitle">Poll results</h2>
+      <p class="pc-text">Each class's answers to your boards' prepared questions. They stay on this iPad only, and go when you clear them on the classroom screen.</p>
+      <div id="resultsList" class="help-scroll pc-list"></div>
+      <div class="dialog-buttons">
+        <button type="button" id="resultsRemove" class="btn">Remove from this iPad</button>
+        <button type="button" id="resultsClose" class="btn primary">Close</button>
+      </div>
+    </div>
+  </div>
+  <div id="resultsView" class="results-view" hidden role="dialog" aria-modal="true" aria-labelledby="resultsViewTitle">
+    <header class="results-bar"><button type="button" id="resultsBack" class="btn">‹ Poll results</button><b id="resultsViewTitle"></b></header>
+    <iframe id="resultsFrame" title="Poll report" sandbox=""></iframe>
+  </div>
+
+  <!-- How PadLink Go works -->
+  <div id="helpDialog" class="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="dialog-card wide help-card-go">
+      <h2 id="helpTitle">How PadLink Go works</h2>
+      <div class="help-scroll">
+        <p class="help-lead">Make lessons anywhere, even offline, then control your classroom screen from here. Tap a topic to open it.</p>
+        <h3>Start here</h3>
+        <details class="fold"><summary>Put it on your Home Screen</summary><div>
+          <ul>
+            <li>In Safari, tap Share → <b>Add to Home Screen</b>.</li>
+            <li>Always open PadLink Go from there. It then works offline, and your boards are kept safe.</li>
+            <li>Boards made in a Safari tab are kept apart, and Safari may clear them after a week without use.</li>
+          </ul>
+        </div></details>
+        <details class="fold"><summary>Connect to your classroom screen</summary><div>
+          <ul>
+            <li>Tap <b>Connect to your classroom screen</b> at the top.</li>
+            <li>Scan the QR code in PadLink's window on the classroom screen. <b>Add a device</b> there shows it.</li>
+            <li>Click <b>Allow</b> on the classroom screen. You only do this once.</li>
+          </ul>
+          <h4>More than one classroom screen</h4>
+          <ul>
+            <li><b>Connect to another classroom screen</b> adds one and keeps the others.</li>
+            <li><b>Control</b> then asks which one. Its button names the one it controls.</li>
+          </ul>
+          <h4>Not connecting?</h4>
+          <ul>
+            <li>PadLink must be open on the classroom screen. In the Windows app, <b>Remote mode</b> must be on.</li>
+            <li>Open <b>Connect to your classroom screen</b> and tap <b>Reconnect</b>.</li>
+            <li>Still not? Tap <b>Pair again</b> and scan the code. You don't need to Forget the classroom screen first.</li>
+          </ul>
+        </div></details>
+        <details class="fold"><summary>Control your classroom screen</summary><div>
+          <ul>
+            <li>Tap <b>Control the classroom screen</b> when you're ready to teach.</li>
+            <li><b>Boards</b>, at the top left, comes back here. You stay paired, so going back needs no Allow.</li>
+            <li>To connect every time PadLink Go starts, open <b>Connect to your classroom screen</b> and switch on <b>Connect to this classroom screen by itself</b>.</li>
+          </ul>
+        </div></details>
+        <h3>Boards</h3>
+        <details class="fold"><summary>Make a board</summary><div>
+          <ul>
+            <li>Tap <b>New board</b>. It has the same tools as the classroom screen, and it saves itself.</li>
+            <li>Draw with Apple Pencil. Drag with a finger to move the page, and pinch to zoom.</li>
+            <li>With <b>Select</b>, a finger on what's selected moves or resizes it.</li>
+            <li>On a phone, a finger draws like the Pencil. Change this with Fingers in the control screen.</li>
+            <li>The picture button, beside the bin, saves the page to Photos or Files.</li>
+            <li>✕ goes back to your boards.</li>
+          </ul>
+        </div></details>
+        <details class="fold"><summary>Add pictures, worksheets and Drive files</summary><div>
+          <ul>
+            <li>Tap <b>Add</b> for a photo, a screenshot, a picture or the camera.</li>
+            <li><b>PDF worksheet:</b> choose which pages you want.</li>
+            <li><b>Add → Google Drive:</b> pictures, PDFs, Slides, Docs and Sheets, as pages you pick. It needs the internet, but not the classroom screen.</li>
+          </ul>
+        </div></details>
+        <details class="fold"><summary>Send boards to your classroom screen</summary><div>
+          <ul>
+            <li><b>Send to classroom screen</b> sends one board from its ⋯ menu, or all of them from the top.</li>
+            <li><b>Open on the classroom screen</b> (⋯ menu) sends a board and opens it there.</li>
+            <li><b>From the classroom screen</b> keeps a copy of one of its boards here.</li>
+          </ul>
+          <h4>What the labels mean</h4>
+          <ul>
+            <li><b>Sent ✓</b> The classroom screen you're using now has it.</li>
+            <li><b>Changed since sent</b> You changed it here. Send it again to update the copy.</li>
+            <li>If it was changed on the classroom screen too, yours arrives as a second copy, so nothing is lost.</li>
+          </ul>
+        </div></details>
+        <details class="fold"><summary>Folders</summary><div>
+          <ul>
+            <li>On a board, tap ⋯ → <b>Move to a folder</b>. Choose one or make a new one.</li>
+            <li>Your folders show above your boards. Tap one to see just its boards.</li>
+            <li>A new board goes in the folder you have open.</li>
+            <li>A folder with no boards left goes away by itself.</li>
+          </ul>
+        </div></details>
+        <details class="fold"><summary>Back up and share</summary><div>
+          <ul>
+            <li>Boards are kept only on this device until you send them. Deleting PadLink Go from the Home Screen deletes them.</li>
+            <li><b>Back up all</b>, above your boards, saves every board in one file. Keep it in Files, Google Drive or on a USB stick. It's for you: class walls in it keep their notes and names.</li>
+            <li><b>Open a board file or backup</b> brings them back in their folders, and skips any already here.</li>
+            <li>To move or share one board, tap ⋯ → <b>Share as a file</b>. Nothing students made goes in it, and class walls go out empty.</li>
+          </ul>
+        </div></details>
+        <h3>Teaching</h3>
+        <details class="fold"><summary>Run classes from an iPad or phone</summary><div>
+          <p>For when the iPad itself is on the projector or board. It runs the class the way a computer does.</p>
+          <ul>
+            <li><b>Start:</b> on this screen, tap <b>Run classes from this iPad</b>, at the top. <b>Stop</b>, in the same place, makes it a remote again.</li>
+            <li><b>Show it on the board</b> by AirPlay or a cable, and keep it plugged in.</li>
+            <li><b>Keep the screen on:</b> Settings → Display &amp; Brightness → Auto-Lock → Never.</li>
+            <li><b>Stay in PadLink Go.</b> If you switch apps, the class waits, and students reconnect when you're back. Guided Access (Settings → Accessibility) keeps you from leaving by accident.</li>
+            <li><b>Use a remote:</b> another iPad or phone can control it. In a board, <b>Boards → Connect your iPad</b>.</li>
+            <li><b>A classroom board with its own browser</b> (a ViewSonic board, for example) already runs classes: open PadLink Go there.</li>
+          </ul>
+        </div></details>
+        <details class="fold"><summary>Teach from a computer</summary><div>
+          <p>PadLink Go also runs in Chrome on a Chromebook, Mac or Windows PC. Its boards and class lists are kept in that browser.</p>
+          <ul>
+            <li><b>Install it:</b> click the install icon at the right of Chrome's address bar, or ⋮ → Cast, save and share → Install.</li>
+            <li><b>Full screen</b> (or F11) puts a board on the whole projector.</li>
+            <li>The <b>laser</b> (K) points without drawing.</li>
+            <li><b>Class</b>, at the top of a board, has the <b>Timer</b>, <b>Pick at random</b> and students.</li>
+            <li><b>Save as a file</b> puts a board in Downloads, to keep it safe or move it to another computer.</li>
+          </ul>
+          <h4>Draw on it from your iPad</h4>
+          <ul>
+            <li>On the computer, open a board, then <b>Boards → Connect your iPad</b>.</li>
+            <li>On the iPad, tap <b>Connect to your classroom screen</b> and scan the code.</li>
+            <li>Click <b>Allow</b> on the computer when the numbers match, then tap <b>Control the classroom screen</b>.</li>
+            <li>It works over the internet. Keep the computer's board open.</li>
+          </ul>
+        </div></details>
+        <details class="fold"><summary>Students join your computer</summary><div>
+          <ul>
+            <li>In a board, choose <b>Class → Students → Open the class</b>.</li>
+            <li>Students go to getpadlink.com/student on their Chromebooks and type the code.</li>
+            <li>Their boards are kept on your computer for the lesson. Reloading the page doesn't lose them.</li>
+          </ul>
+          <h4>Carrying on next time</h4>
+          <ul>
+            <li>When you close the class, tap <b>Keep boards for next time</b>.</li>
+            <li>Next time, open the same lesson and choose <b>Their boards from last time</b>.</li>
+            <li>They stay in this browser, on this computer, and are deleted after 2 weeks. Lock the screen when you walk away.</li>
+            <li><b>Class → Students → Kept boards</b> shows what's kept, and deletes it.</li>
+          </ul>
+          <h4>Closing the board with a class open</h4>
+          <ul>
+            <li><b>Close</b> tells students the class finished. You can keep their boards for next time.</li>
+            <li><b>Keep the class open</b> carries it to the next board you open.</li>
+            <li>Students who were away are told when they're back. After 10 minutes of trying, their page offers <b>Join a class</b> instead.</li>
+          </ul>
+        </div></details>
+        <details class="fold"><summary>Use other tabs and websites</summary><div>
+          <p>This needs the <b>PadLink for Chrome</b> extension on the computer. It's coming to the Chrome Web Store.</p>
+          <ul>
+            <li><b>Tabs</b> on the iPad switches the computer's tabs.</li>
+            <li>Write and point on the tab the class sees with the Pencil: Google Slides, Docs or any website.</li>
+            <li>Without the extension, PadLink in Chrome keeps to its own tab.</li>
+            <li>To control the whole computer, use PadLink for Windows.</li>
+          </ul>
+        </div></details>
+        <details class="fold"><summary>Copy boards from PadLink for Windows</summary><div>
+          <p>On the same PC, in Chrome:</p>
+          <ul>
+            <li>Choose <b>Bring in boards → From PadLink on this computer</b>.</li>
+            <li>The first time, click <b>Allow</b> in PadLink. It shows the same number.</li>
+            <li>If Chrome asks to let this site look for apps on this device, click Allow too.</li>
+            <li>Click a board to copy it, or <b>Copy all</b>.</li>
+          </ul>
+        </div></details>
+        <details class="fold"><summary>Poll results</summary><div>
+          <ul>
+            <li>While this iPad controls your classroom screen, it copies each class's answers to your boards' prepared questions.</li>
+            <li>Tap <b>📊 Poll results</b> on this screen, then a class, to read its report. It works offline.</li>
+            <li>They stay on this iPad and are never put in a board file.</li>
+            <li>Clear a class on the classroom screen, and it goes from here the next time you connect.</li>
+            <li><b>Remove from this iPad</b> (tap twice) removes them all here.</li>
+          </ul>
+        </div></details>
+        <h3>More</h3>
+        <details class="fold"><summary>Privacy</summary><div>
+          <ul>
+            <li>PadLink Go has no accounts, ads or tracking.</li>
+            <li>Your boards go only to a classroom screen you paired.</li>
+            <li>That classroom screen sends back only what you ask for: a board's copy, and your classes' poll results, kept only on this device.</li>
+          </ul>
+        </div></details>
+        <p class="help-links"><a href="https://getpadlink.com/guide/planning.html" target="_blank" rel="noopener">The guide, with pictures</a><a href="https://getpadlink.com/feedback.html" target="_blank" rel="noopener">Send feedback</a></p>
+      </div>
+      <div class="dialog-buttons">
+        <button type="button" id="helpClose" class="btn primary">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- iPhone: the less-used buttons of the top bar -->
+  <div id="bringMenu" class="menu" hidden>
+    <button id="openFile">Open a board file or backup</button>
+    <button id="fromHere" hidden>From PadLink on this computer</button>
+    <button id="fromPc" hidden>From the classroom screen</button>
+  </div>
+  <div id="headMenu" class="menu" hidden>
+    <button data-head="frompc" hidden>From the classroom screen</button>
+    <button data-head="results" hidden>📊 Poll results</button>
+    <button data-head="openfile">Open a board file or backup</button>
+    <button data-head="help">How PadLink Go works</button>
+  </div>
+
+  <!-- A board's menu -->
+  <div id="menu" class="menu" hidden>
+    <button data-act="send">Send to classroom screen</button>
+    <button data-act="openpc" hidden>Open on the classroom screen</button>
+    <button data-act="open">Open</button>
+    <button data-act="rename">Rename</button>
+    <button data-act="folder">Move to a folder</button>
+    <button data-act="duplicate">Duplicate</button>
+    <button data-act="share">Share as a file</button>
+    <button data-act="delete" class="danger">Delete</button>
+  </div>
+
+  <input id="fileInput" type="file" multiple hidden>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="store.js"></script>
+  <script src="backup.js"></script>
+  <script src="rich.js"></script>
+  <script src="engine.js"></script>
+  <script src="jsqr/jsQR.js"></script>
+  <script src="rtc.js"></script>
+  <script src="go.js"></script>
+</body>
+</html>

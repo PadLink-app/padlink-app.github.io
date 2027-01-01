@@ -1,0 +1,135 @@
+/* How PadLink looks, in one place: the whiteboard, the iPad's page, PadLink Go, the student boards and the class tools
+   all take their colors, corners and text sizes from here. Dark changes the toolbars and panels only: the page you
+   write on, and its small pictures, stay white. (look.js remembers Dark on each device; students' pages stay light.) */
+:root {
+  /* the ground and what sits on it */
+  --bg: #eef1f7;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --soft: #f1f3f8;
+  --soft2: #e5e9f2;
+  --track: #c9cfdb;
+  --tip: #1d2433;
+  /* words */
+  --text: #1d2433;
+  --ink2: #3a4256;
+  --muted: #5b6478;
+  /* lines */
+  --line: rgba(29, 36, 51, 0.1);
+  --line2: #c9d1e0;
+  --hover: rgba(29, 36, 51, 0.06);
+  /* blue: chosen, and the main button */
+  --accent: #2f6bff;
+  --accent-ink: #1e4fc2;
+  --accent-soft: #eef3ff;
+  --accent-soft2: #dfe8ff;
+  --accent-line: #b9ccff;
+  /* good, warning, bad, and shown to the class */
+  --good: #157f3c;
+  --good-soft: #e7f6ec;
+  --warn: #b45309;
+  --warn-soft: #fff4e5;
+  --warn-line: #fdba74;
+  --bad: #c92a2a;
+  --bad-soft: #fdecec;
+  --violet: #6d28d9;
+  --violet-soft: #f3edff;
+  /* the same four behind white words (the same in Dark) */
+  --good-fill: #157f3c;
+  --warn-fill: #b45309;
+  --bad-fill: #dc2626;
+  --bar: #bcd0ff;       /* poll results: a bar, and the right answer's (words sit on them) */
+  --bar-right: #9fe0b4;
+  --shadow: 0 1px 3px rgba(29, 36, 51, 0.1), 0 12px 32px rgba(29, 36, 51, 0.13);
+  /* corners: small things, buttons, cards, big sheets */
+  --r1: 8px;
+  --r2: 12px;
+  --r3: 16px;
+  --r4: 22px;
+  /* text: seven sizes (what the class reads from across the room is larger, and set where it is) */
+  --t1: 13px; /* the smallest: labels and small notes */
+  --t2: 13px;
+  --t3: 14px;
+  --t4: 15px;
+  --t5: 17px;
+  --t6: 20px;
+  --t7: 24px;
+  color-scheme: light;
+}
+small { font-size: max(var(--t1), 0.84em); } /* (the browser's own "small" goes under 13 px) */
+:root[data-look="dark"] {
+  --bg: #12161f;
+  --surface: #1e2430;
+  --raised: #4a5670;
+  --soft: #2a3140;
+  --soft2: #353e50;
+  --track: #56617a;
+  --tip: #3b4560;
+  --text: #eef1f8;
+  --ink2: #d0d6e3;
+  --muted: #b4bdcf;
+  --line: rgba(255, 255, 255, 0.12);
+  --line2: #4c586f;
+  --hover: rgba(255, 255, 255, 0.09);
+  --accent-ink: #a9c4ff;
+  --accent-soft: #26365c;
+  --accent-soft2: #304474;
+  --accent-line: #4467b8;
+  --good: #7fdba0;
+  --good-soft: #1c3b2a;
+  --warn: #ffc27d;
+  --warn-soft: #43311b;
+  --warn-line: #8a5f2a;
+  --bad: #ff9d9d;
+  --bad-soft: #4a2528;
+  --violet: #c9b3ff;
+  --violet-soft: #37295c;
+  --bar: #2b4688;
+  --bar-right: #1c5f36;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 32px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+/* An on/off mark for a button that turns something on (Dark toolbars) */
+[data-look-switch] i, [role="menuitemcheckbox"][data-look-switch]::after { content: ''; box-sizing: border-box; flex: none; display: inline-block; width: 40px; height: 24px; margin-left: auto; border-radius: 99px;
+  background: radial-gradient(circle at 12px 50%, #fff 0 8.5px, transparent 9px) var(--track); }
+[data-look-switch][aria-checked="true"] i, [role="menuitemcheckbox"][data-look-switch][aria-checked="true"]::after { background: radial-gradient(circle at 28px 50%, #fff 0 8.5px, transparent 9px) var(--accent); }
+
+/* The small ? on a tool, and the three lines it opens (tips.js) */
+.tip-q { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 30px; min-width: 30px; height: 30px; min-height: 30px; padding: 0; border: 1.5px solid var(--line2); border-radius: 50%; background: none; color: var(--muted); font: 700 var(--t3)/1 inherit; font-size: var(--t3); font-weight: 700; cursor: pointer; position: relative; }
+.tip-q::after { content: ''; position: absolute; inset: -8px; } /* easy to tap */
+.tip-q:hover, .tip-q[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.tip-q[hidden] { display: none; }
+.tip-card { position: fixed; z-index: 400; box-sizing: border-box; width: min(320px, calc(100vw - 16px)); padding: 12px 14px 14px 16px; border-radius: var(--r3); background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--line), var(--shadow); font-size: var(--t4); line-height: 1.45; text-align: left; }
+.tip-head { display: flex; align-items: center; justify-content: space-between; }
+.tip-head b { font-size: var(--t5); }
+.tip-x { display: grid; place-items: center; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: var(--r1); background: none; color: var(--muted); font-size: var(--t3); cursor: pointer; }
+.tip-x:hover { background: var(--hover); }
+.tip-card ul { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 0; padding-left: 18px; }
+.tip-more { display: inline-block; margin-top: 10px; padding: 6px 0; color: var(--accent-ink); font-weight: 700; text-decoration: none; }
+.tip-more:hover { text-decoration: underline; }
+
+/* A help topic folded to its title: tap to open, one point on each line */
+.fold { border-bottom: 1px solid var(--line); }
+.fold:last-child { border-bottom: 0; }
+.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 4px 0; color: var(--text); font-size: var(--t4); font-weight: 650; line-height: 1.3; cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 6px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.fold[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.fold > summary:hover, .fold[open] > summary { color: var(--accent-ink); }
+.fold > :last-child { margin-bottom: 14px !important; }
+
+/* Sharing a lesson as a file: what's in it, and what never is */
+.file-what { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.file-what > div { padding: 10px 12px; border-radius: var(--r2); font-size: var(--t3); line-height: 1.55; }
+.file-what b, .file-what span { display: block; }
+.file-what .in { background: var(--good-soft); }
+.file-what .in b { color: var(--good); }
+.file-what .out { background: var(--bad-soft); }
+.file-what .out b { color: var(--bad); }
+.file-wall { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r2); background: var(--soft); }
+.file-wall > div { flex: 1; min-width: 0; }
+.file-wall small { display: block; color: var(--muted); }
+.file-wall button { flex: none; }
+.dialog-body .file-what { margin: 6px 0 14px; }
+.file-note, .dialog-body p.file-note { margin: 12px 0 0; color: var(--muted); font-size: var(--t3); line-height: 1.45; }
